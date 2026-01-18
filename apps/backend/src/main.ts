@@ -50,7 +50,7 @@ async function bootstrap(): Promise<void> {
   console.log(`Allowed CORS origin: "${allowedOrigin}"`);
 
   app.enableCors({
-    origin: (requestOrigin, callback) => {
+    origin: (requestOrigin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
       // Allow requests with no origin (like health checks, curl, etc.)
       if (!requestOrigin) {
         callback(null, true);
