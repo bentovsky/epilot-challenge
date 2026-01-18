@@ -38,7 +38,7 @@ RUN npx prisma generate
 COPY --from=builder /app/dist ./dist
 
 # Verify the dist folder was copied
-RUN ls -la dist/ && test -f dist/main.js
+RUN ls -la dist/src/ && test -f dist/src/main.js
 
 # Set environment variables
 ENV NODE_ENV=production
@@ -48,4 +48,4 @@ ENV PORT=3000
 EXPOSE 3000
 
 # Start the application directly (not via npm)
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/src/main.js"]
