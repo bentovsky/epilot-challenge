@@ -114,7 +114,8 @@ describe('ResolveController', () => {
       const result = await controller.resolveGuess(mockPlayerId);
 
       expect(result.resolved).toBe(true);
-      expect(result.result).toBe('lose');
+      // Type narrowing: after confirming resolved is true, result should have 'result' property
+      expect('result' in result && result.result).toBe('lose');
     });
 
     it('should calculate remaining time correctly', async () => {

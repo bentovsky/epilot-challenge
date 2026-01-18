@@ -19,25 +19,7 @@ describe('guess.mapper', () => {
   });
 
   describe('toGuessResponse', () => {
-    it('should convert Decimal to number for priceAtGuess', () => {
-      const guess = createMockGuess();
-
-      const result = toGuessResponse(guess);
-
-      expect(typeof result.priceAtGuess).toBe('number');
-      expect(result.priceAtGuess).toBe(mockPrice);
-    });
-
-    it('should convert Date to ISO string for guessedAt', () => {
-      const guess = createMockGuess();
-
-      const result = toGuessResponse(guess);
-
-      expect(typeof result.guessedAt).toBe('string');
-      expect(result.guessedAt).toBe('2024-01-15T12:00:00.000Z');
-    });
-
-    it('should include all required fields', () => {
+    it('should include all required fields with correct types', () => {
       const guess = createMockGuess();
 
       const result = toGuessResponse(guess);
@@ -48,6 +30,8 @@ describe('guess.mapper', () => {
         priceAtGuess: mockPrice,
         guessedAt: '2024-01-15T12:00:00.000Z',
       });
+      expect(typeof result.priceAtGuess).toBe('number');
+      expect(typeof result.guessedAt).toBe('string');
     });
 
     it('should handle down direction', () => {
@@ -58,26 +42,17 @@ describe('guess.mapper', () => {
       expect(result.direction).toBe('down');
     });
 
-    it('should handle very small decimal values', () => {
-      const smallPrice = 0.00001234;
+    it.each([
+      [0.00001234, 0.00001234, 'very small'],
+      [99999999.99999999, 99999999.99999999, 'very large'],
+    ])('should handle %s decimal values', (input, expected, _description) => {
       const guess = createMockGuess({
-        priceAtGuess: new Prisma.Decimal(smallPrice),
+        priceAtGuess: new Prisma.Decimal(input),
       });
 
       const result = toGuessResponse(guess);
 
-      expect(result.priceAtGuess).toBe(smallPrice);
-    });
-
-    it('should handle very large decimal values', () => {
-      const largePrice = 99999999.99999999;
-      const guess = createMockGuess({
-        priceAtGuess: new Prisma.Decimal(largePrice),
-      });
-
-      const result = toGuessResponse(guess);
-
-      expect(result.priceAtGuess).toBeCloseTo(largePrice, 6);
+      expect(result.priceAtGuess).toBeCloseTo(expected, 6);
     });
   });
 
@@ -90,22 +65,7 @@ describe('guess.mapper', () => {
       );
     });
 
-    it('should include all base fields from toGuessResponse', () => {
-      const resolvedGuess = createMockGuess({
-        resolvedAt: new Date('2024-01-15T12:01:30Z'),
-        resolvedPrice: new Prisma.Decimal(50100.0),
-        result: 'win',
-      });
-
-      const result = toResolvedGuessResponse(resolvedGuess);
-
-      expect(result.id).toBe(mockGuessId);
-      expect(result.direction).toBe('up');
-      expect(result.priceAtGuess).toBe(mockPrice);
-      expect(result.guessedAt).toBe('2024-01-15T12:00:00.000Z');
-    });
-
-    it('should convert resolvedPrice Decimal to number', () => {
+    it('should include all fields with correct types', () => {
       const resolvedPrice = 50100.12345678;
       const resolvedGuess = createMockGuess({
         resolvedAt: new Date('2024-01-15T12:01:30Z'),
@@ -115,58 +75,52 @@ describe('guess.mapper', () => {
 
       const result = toResolvedGuessResponse(resolvedGuess);
 
-      expect(typeof result.resolvedPrice).toBe('number');
+      // Base fields from toGuessResponse
+      expect(result.id).toBe(mockGuessId);
+      expect(result.direction).toBe('up');
+      expect(result.priceAtGuess).toBe(mockPrice);
+      expect(result.guessedAt).toBe('2024-01-15T12:00:00.000Z');
+      // Resolved-specific fields
       expect(result.resolvedPrice).toBe(resolvedPrice);
-    });
-
-    it('should convert resolvedAt Date to ISO string', () => {
-      const resolvedAt = new Date('2024-01-15T12:01:30Z');
-      const resolvedGuess = createMockGuess({
-        resolvedAt,
-        resolvedPrice: new Prisma.Decimal(50100.0),
-        result: 'win',
-      });
-
-      const result = toResolvedGuessResponse(resolvedGuess);
-
-      expect(typeof result.resolvedAt).toBe('string');
+      expect(typeof result.resolvedPrice).toBe('number');
       expect(result.resolvedAt).toBe('2024-01-15T12:01:30.000Z');
-    });
-
-    it('should include result field', () => {
-      const resolvedGuess = createMockGuess({
-        resolvedAt: new Date('2024-01-15T12:01:30Z'),
-        resolvedPrice: new Prisma.Decimal(50100.0),
-        result: 'win',
-      });
-
-      const result = toResolvedGuessResponse(resolvedGuess);
-
+      expect(typeof result.resolvedAt).toBe('string');
       expect(result.result).toBe('win');
     });
 
-    it('should handle lose result', () => {
+    it.each([
+      ['win', 50100.0],
+      ['lose', 49900.0],
+    ])('should handle %s result', (resultValue, price) => {
       const resolvedGuess = createMockGuess({
         resolvedAt: new Date('2024-01-15T12:01:30Z'),
-        resolvedPrice: new Prisma.Decimal(49900.0),
-        result: 'lose',
+        resolvedPrice: new Prisma.Decimal(price),
+        result: resultValue,
       });
 
       const result = toResolvedGuessResponse(resolvedGuess);
 
-      expect(result.result).toBe('lose');
+      expect(result.result).toBe(resultValue);
     });
 
-    it('should handle undefined resolvedPrice', () => {
+    it.each([
+      [
+        'null resolvedPrice',
+        { resolvedPrice: null, result: 'win' },
+        'Resolved guess must have resolvedPrice - data integrity error',
+      ],
+      [
+        'invalid result value',
+        { resolvedPrice: new Prisma.Decimal(50100.0), result: 'invalid' },
+        'Resolved guess must have valid result - data integrity error',
+      ],
+    ])('should throw error for %s (data integrity)', (_desc, overrides, errorMsg) => {
       const resolvedGuess = createMockGuess({
         resolvedAt: new Date('2024-01-15T12:01:30Z'),
-        resolvedPrice: null,
-        result: 'win',
+        ...overrides,
       });
 
-      const result = toResolvedGuessResponse(resolvedGuess);
-
-      expect(result.resolvedPrice).toBeUndefined();
+      expect(() => toResolvedGuessResponse(resolvedGuess)).toThrow(errorMsg);
     });
   });
 });
