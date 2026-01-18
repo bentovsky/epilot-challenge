@@ -13,6 +13,13 @@ const TOAST_DISPLAY_DURATION_MS = 2700;
 /** Duration of fade out animation (ms) */
 const FADE_OUT_DURATION_MS = 300;
 
+/**
+ * ResultToast component displays the result of a guess resolution.
+ *
+ * Implementation note: Uses direct DOM manipulation via refs for fade animation
+ * to comply with react-hooks/set-state-in-effect lint rule. This avoids calling
+ * setState within useEffect which can cause cascading renders.
+ */
 export function ResultToast() {
   const { lastResult, clearResult } = useGuessResolution();
   const toastRef = useRef<HTMLDivElement>(null);
@@ -26,8 +33,14 @@ export function ResultToast() {
       return;
     }
 
+    // Reset to visible state for new results
+    if (toastRef.current) {
+      toastRef.current.classList.remove('opacity-0', '-translate-y-4');
+      toastRef.current.classList.add('opacity-100', 'translate-y-0');
+    }
+
     const timeout = setTimeout(() => {
-      // Trigger fade out by using the ref
+      // Trigger fade out animation via DOM
       if (toastRef.current) {
         toastRef.current.classList.add('opacity-0', '-translate-y-4');
         toastRef.current.classList.remove('opacity-100', 'translate-y-0');

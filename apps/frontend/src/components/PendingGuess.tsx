@@ -1,5 +1,5 @@
 import { useActiveGuess, useGuessResolution } from '@/hooks';
-import { DIRECTION_CONFIG } from '@/lib/constants';
+import { DIRECTION_CONFIG } from '@/lib/ui-constants';
 import { formatPrice, formatCountdown } from '@/lib/formatters';
 
 export function PendingGuess() {
