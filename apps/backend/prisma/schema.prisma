@@ -1,0 +1,39 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Player {
+  id        String   @id @default(uuid()) @db.Uuid
+  score     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  guesses   Guess[]
+
+  @@map("players")
+}
+
+// Note: Database-level EXCLUDE constraint (one_pending_guess_per_player) ensures
+// only one pending guess per player at a time. See migration 20260118000001.
+model Guess {
+  id            String    @id @default(uuid()) @db.Uuid
+  playerId      String    @map("player_id") @db.Uuid
+  direction     String    @db.VarChar(4)
+  priceAtGuess  Decimal   @map("price_at_guess") @db.Decimal(20, 8)
+  guessedAt     DateTime  @default(now()) @map("guessed_at") @db.Timestamptz
+  resolvedAt    DateTime? @map("resolved_at") @db.Timestamptz
+  resolvedPrice Decimal?  @map("resolved_price") @db.Decimal(20, 8)
+  result        String?   @db.VarChar(4)
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  // Composite index for efficient active guess queries (playerId + resolvedAt)
+  @@index([playerId, resolvedAt], map: "idx_guesses_player_resolved")
+  @@map("guesses")
+}
