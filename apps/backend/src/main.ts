@@ -5,6 +5,11 @@ import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common';
 
 async function bootstrap(): Promise<void> {
+  console.log('Starting application...');
+  console.log(`NODE_ENV: ${process.env.NODE_ENV}`);
+  console.log(`DATABASE_URL: ${process.env.DATABASE_URL ? '[SET]' : '[NOT SET]'}`);
+  console.log(`FRONTEND_URL: ${process.env.FRONTEND_URL ?? '[NOT SET]'}`);
+
   const app = await NestFactory.create(AppModule);
 
   // Global prefix for all routes
@@ -25,15 +30,14 @@ async function bootstrap(): Promise<void> {
   // Global exception filter
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  // CORS configuration with production validation
+  // CORS configuration
   const isProduction = process.env.NODE_ENV === 'production';
   const frontendUrl = process.env.FRONTEND_URL;
 
   if (isProduction && !frontendUrl) {
-    console.error(
-      'ERROR: FRONTEND_URL environment variable is required in production',
+    console.warn(
+      'WARNING: FRONTEND_URL not set in production. CORS will use default origin.',
     );
-    process.exit(1);
   }
 
   app.enableCors({
@@ -44,7 +48,8 @@ async function bootstrap(): Promise<void> {
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
 
-  console.log(`Application is running on: http://localhost:${port}/api`);
+  console.log(`Application is running on port ${port}`);
+  console.log(`Health check available at: /api/health`);
 }
 
 void bootstrap();
