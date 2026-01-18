@@ -1,16 +1,18 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common';
 
+const logger = new Logger('Bootstrap');
+
 async function bootstrap(): Promise<void> {
-  console.log('Starting application...');
-  console.log(`NODE_ENV: ${process.env.NODE_ENV}`);
-  console.log(
+  logger.log('Starting application...');
+  logger.log(`NODE_ENV: ${process.env.NODE_ENV}`);
+  logger.log(
     `DATABASE_URL: ${process.env.DATABASE_URL ? '[SET]' : '[NOT SET]'}`,
   );
-  console.log(`FRONTEND_URL: ${process.env.FRONTEND_URL ?? '[NOT SET]'}`);
+  logger.log(`FRONTEND_URL: ${process.env.FRONTEND_URL ?? '[NOT SET]'}`);
 
   const app = await NestFactory.create(AppModule);
 
@@ -42,14 +44,14 @@ async function bootstrap(): Promise<void> {
   }
 
   if (isProduction && !frontendUrl) {
-    console.warn(
-      'WARNING: FRONTEND_URL not set in production. CORS will use default origin.',
+    logger.warn(
+      'FRONTEND_URL not set in production. CORS will use default origin.',
     );
   }
 
   // Use a callback to validate origin and debug issues
   const allowedOrigin = frontendUrl ?? 'http://localhost:3001';
-  console.log(`Allowed CORS origin: "${allowedOrigin}"`);
+  logger.log(`Allowed CORS origin: "${allowedOrigin}"`);
 
   app.enableCors({
     origin: (
@@ -69,7 +71,7 @@ async function bootstrap(): Promise<void> {
       }
 
       // Log unexpected origins for debugging
-      console.log(
+      logger.debug(
         `CORS: Unexpected origin "${requestOrigin}", expected "${allowedOrigin}"`,
       );
       callback(null, false);
@@ -80,8 +82,8 @@ async function bootstrap(): Promise<void> {
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
 
-  console.log(`Application is running on port ${port}`);
-  console.log(`Health check available at: /api/health`);
+  logger.log(`Application is running on port ${port}`);
+  logger.log(`Health check available at: /api/health`);
 }
 
 void bootstrap();
