@@ -45,10 +45,13 @@ async function bootstrap(): Promise<void> {
     );
   }
 
-  console.log(`CORS origin: ${frontendUrl ?? 'http://localhost:3001'}`);
+  const corsOrigin = frontendUrl ?? 'http://localhost:3001';
+  console.log(`CORS origin: "${corsOrigin}"`);
+  console.log(`CORS origin length: ${corsOrigin.length}`);
+  console.log(`CORS origin char codes: ${[...corsOrigin].map(c => c.charCodeAt(0)).join(',')}`);
 
   app.enableCors({
-    origin: frontendUrl ?? 'http://localhost:3001',
+    origin: corsOrigin,
     credentials: true,
   });
 
