@@ -1,12 +1,6 @@
-@import "tailwindcss";
-
-@theme {
-  --color-btc-orange: #F7931A;
-  --color-btc-dark: #1A1A2E;
-  --color-btc-darker: #0F0F1A;
-  --color-win: #22C55E;
-  --color-lose: #EF4444;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 @layer base {
   body {
