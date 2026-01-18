@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 export const PRICE_QUERY_KEY = ['btc-price'] as const;
 
 /** How often to poll the price API (ms) */
-const PRICE_REFETCH_INTERVAL_MS = 5000;
+export const PRICE_REFETCH_INTERVAL_MS = 5000;
 
 /** How long price data is considered fresh (ms) */
 const PRICE_STALE_TIME_MS = 3000;

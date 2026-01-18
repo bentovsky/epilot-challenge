@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useBtcPrice } from '@/hooks';
+import { useBtcPrice, PRICE_REFETCH_INTERVAL_MS } from '@/hooks';
 import { formatPrice, formatTimestamp } from '@/lib/formatters';
 import { CardSkeleton } from './CardSkeleton';
 import { CardError } from './CardError';
@@ -44,7 +44,7 @@ export function PriceDisplay() {
       </div>
       <p className="text-4xl font-bold text-btc-orange">{data ? formatPrice(data.price) : '---'}</p>
       <p className="text-xs text-gray-500 mt-2">
-        Updated: {data ? formatTimestamp(data.updatedAt) : '---'}
+        Updated: {data ? formatTimestamp(data.updatedAt) : '---'} · Refreshes every {PRICE_REFETCH_INTERVAL_MS / 1000}s
       </p>
     </div>
   );
