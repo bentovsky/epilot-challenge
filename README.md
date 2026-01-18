@@ -115,8 +115,7 @@ A real-time web application where users predict whether the BTC/USD price will b
 │           ├── components/  # UI components
 │           ├── hooks/       # Custom React hooks
 │           └── lib/         # Utilities & API client
-├── package.json           # Workspace root
-└── CLAUDE.md              # Project specifications
+└── package.json           # Workspace root
 ```
 
 ## Game Rules
