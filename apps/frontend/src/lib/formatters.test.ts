@@ -2,83 +2,51 @@ import { describe, it, expect } from 'vitest';
 import { formatPrice, formatCountdown, formatTimestamp } from './formatters';
 
 describe('formatPrice', () => {
-  it('should format price with dollar sign and four decimal places', () => {
-    expect(formatPrice(50000.5)).toBe('$50,000.5000');
+  it.each([
+    [50000.5, '$50,000.50'],
+    [100000.1234, '$100,000.12'],
+    [50000, '$50,000.00'],
+    [0.0001, '$0.00'],
+    [0, '$0.00'],
+    [-100, '-$100.00'],
+  ])('should format %d as %s', (input, expected) => {
+    expect(formatPrice(input)).toBe(expected);
   });
 
-  it('should format large prices with commas', () => {
-    expect(formatPrice(100000.1234)).toBe('$100,000.1234');
-  });
-
-  it('should format price with no decimal to four decimal places', () => {
-    expect(formatPrice(50000)).toBe('$50,000.0000');
-  });
-
-  it('should handle very small prices', () => {
-    expect(formatPrice(0.0001)).toBe('$0.0001');
-  });
-
-  it('should handle zero', () => {
-    expect(formatPrice(0)).toBe('$0.0000');
-  });
-
-  it('should round prices with more than four decimals', () => {
-    expect(formatPrice(50000.12345)).toBe('$50,000.1235');
-    expect(formatPrice(50000.12344)).toBe('$50,000.1234');
-  });
-
-  it('should handle negative prices', () => {
-    expect(formatPrice(-100)).toBe('-$100.0000');
+  it.each([
+    [50000.125, '$50,000.13'],
+    [50000.124, '$50,000.12'],
+  ])('should round %d to %s', (input, expected) => {
+    expect(formatPrice(input)).toBe(expected);
   });
 });
 
 describe('formatCountdown', () => {
-  it('should return 0:00 for null input', () => {
-    expect(formatCountdown(null)).toBe('0:00');
+  it.each([
+    [null, '0:00'],
+    [0, '0:00'],
+    [-1000, '0:00'],
+  ])('should return 0:00 for invalid input %s', (input, expected) => {
+    expect(formatCountdown(input)).toBe(expected);
   });
 
-  it('should return 0:00 for zero milliseconds', () => {
-    expect(formatCountdown(0)).toBe('0:00');
+  it.each([
+    [90000, '1:30'],
+    [60000, '1:00'],
+    [30000, '0:30'],
+    [1000, '0:01'],
+    [5000, '0:05'],
+    [120000, '2:00'],
+  ])('should format %dms as %s', (input, expected) => {
+    expect(formatCountdown(input)).toBe(expected);
   });
 
-  it('should return 0:00 for negative milliseconds', () => {
-    expect(formatCountdown(-1000)).toBe('0:00');
-  });
-
-  it('should format 90000ms as 1:30', () => {
-    expect(formatCountdown(90000)).toBe('1:30');
-  });
-
-  it('should format 60000ms as 1:00', () => {
-    expect(formatCountdown(60000)).toBe('1:00');
-  });
-
-  it('should format 59999ms as 1:00 (ceils to nearest second)', () => {
-    expect(formatCountdown(59999)).toBe('1:00');
-  });
-
-  it('should format 1000ms as 0:01', () => {
-    expect(formatCountdown(1000)).toBe('0:01');
-  });
-
-  it('should format 30000ms as 0:30', () => {
-    expect(formatCountdown(30000)).toBe('0:30');
-  });
-
-  it('should pad single digit seconds with zero', () => {
-    expect(formatCountdown(5000)).toBe('0:05');
-  });
-
-  it('should handle large values', () => {
-    expect(formatCountdown(120000)).toBe('2:00');
-  });
-
-  it('should ceil milliseconds (999ms becomes 1 second)', () => {
-    expect(formatCountdown(999)).toBe('0:01');
-  });
-
-  it('should ceil milliseconds (1001ms becomes 2 seconds)', () => {
-    expect(formatCountdown(1001)).toBe('0:02');
+  it.each([
+    [59999, '1:00', 'ceils partial seconds'],
+    [999, '0:01', 'ceils 999ms to 1 second'],
+    [1001, '0:02', 'ceils 1001ms to 2 seconds'],
+  ])('should format %dms as %s (%s)', (input, expected) => {
+    expect(formatCountdown(input)).toBe(expected);
   });
 });
 
