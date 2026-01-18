@@ -32,7 +32,7 @@ async function bootstrap(): Promise<void> {
 
   // CORS configuration
   const isProduction = process.env.NODE_ENV === 'production';
-  let frontendUrl = process.env.FRONTEND_URL;
+  let frontendUrl = process.env.FRONTEND_URL?.trim();
 
   // Ensure frontendUrl has a protocol
   if (frontendUrl && !frontendUrl.startsWith('http')) {
