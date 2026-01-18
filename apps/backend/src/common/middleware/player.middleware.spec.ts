@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Response, NextFunction } from 'express';
-import { PlayerMiddleware } from './player.middleware';
+import { PlayerMiddleware, clearPlayerExistsCache } from './player.middleware';
 import { PlayerService } from '../../player';
 import type { PlayerRequest } from '../../types';
 
@@ -25,6 +25,9 @@ describe('PlayerMiddleware', () => {
   };
 
   beforeEach(async () => {
+    // Clear the cache before each test to ensure isolation
+    clearPlayerExistsCache();
+
     const mockPlayerService: MockPlayerService = {
       findById: jest.fn(),
       create: jest.fn(),
@@ -96,8 +99,12 @@ describe('PlayerMiddleware', () => {
       expect(mockNext).toHaveBeenCalled();
     });
 
-    it('should create new player when cookie is not a valid UUID format', async () => {
-      mockRequest.cookies = { player_id: 'not-a-uuid' };
+    it.each([
+      ['not a valid UUID format', { player_id: 'not-a-uuid' }],
+      ['empty string', { player_id: '' }],
+      ['a number', { player_id: 12345 as unknown as string }],
+    ])('should create new player when cookie is %s', async (_desc, cookies) => {
+      mockRequest.cookies = cookies;
       const newPlayer = { ...mockPlayer, id: 'new-player-id' };
       playerService.create.mockResolvedValue(newPlayer);
 
@@ -110,34 +117,6 @@ describe('PlayerMiddleware', () => {
       expect(playerService.findById).not.toHaveBeenCalled();
       expect(playerService.create).toHaveBeenCalled();
       expect(mockRequest.playerId).toBe('new-player-id');
-    });
-
-    it('should create new player when cookie is empty string', async () => {
-      mockRequest.cookies = { player_id: '' };
-      const newPlayer = { ...mockPlayer, id: 'new-player-id' };
-      playerService.create.mockResolvedValue(newPlayer);
-
-      await middleware.use(
-        mockRequest as PlayerRequest,
-        mockResponse as Response,
-        mockNext,
-      );
-
-      expect(playerService.create).toHaveBeenCalled();
-    });
-
-    it('should create new player when cookie is a number', async () => {
-      mockRequest.cookies = { player_id: 12345 as unknown as string };
-      const newPlayer = { ...mockPlayer, id: 'new-player-id' };
-      playerService.create.mockResolvedValue(newPlayer);
-
-      await middleware.use(
-        mockRequest as PlayerRequest,
-        mockResponse as Response,
-        mockNext,
-      );
-
-      expect(playerService.create).toHaveBeenCalled();
     });
   });
 
@@ -163,10 +142,12 @@ describe('PlayerMiddleware', () => {
   });
 
   describe('UUID validation', () => {
-    it('should accept valid UUID v4', async () => {
-      const validV4 = '550e8400-e29b-41d4-a716-446655440000';
-      mockRequest.cookies = { player_id: validV4 };
-      playerService.findById.mockResolvedValue({ ...mockPlayer, id: validV4 });
+    it.each([
+      ['lowercase UUID v4', '550e8400-e29b-41d4-a716-446655440000'],
+      ['uppercase UUID v4', '123E4567-E89B-42D3-A456-426614174000'],
+    ])('should accept valid %s', async (_desc, uuid) => {
+      mockRequest.cookies = { player_id: uuid };
+      playerService.findById.mockResolvedValue({ ...mockPlayer, id: uuid });
 
       await middleware.use(
         mockRequest as PlayerRequest,
@@ -174,29 +155,14 @@ describe('PlayerMiddleware', () => {
         mockNext,
       );
 
-      expect(playerService.findById).toHaveBeenCalledWith(validV4);
+      expect(playerService.findById).toHaveBeenCalledWith(uuid);
     });
 
-    it('should reject UUID v1 (not v4)', async () => {
-      // UUID v1 has a different format in the third group
-      const uuidV1 = '550e8400-e29b-11d4-a716-446655440000';
-      mockRequest.cookies = { player_id: uuidV1 };
-      const newPlayer = { ...mockPlayer, id: 'new-player-id' };
-      playerService.create.mockResolvedValue(newPlayer);
-
-      await middleware.use(
-        mockRequest as PlayerRequest,
-        mockResponse as Response,
-        mockNext,
-      );
-
-      // Should not query DB with invalid UUID
-      expect(playerService.findById).not.toHaveBeenCalled();
-      expect(playerService.create).toHaveBeenCalled();
-    });
-
-    it('should reject malformed UUID', async () => {
-      mockRequest.cookies = { player_id: '123-456-789' };
+    it.each([
+      ['UUID v1 (not v4)', '550e8400-e29b-11d4-a716-446655440000'],
+      ['malformed UUID', '123-456-789'],
+    ])('should reject %s', async (_desc, uuid) => {
+      mockRequest.cookies = { player_id: uuid };
       const newPlayer = { ...mockPlayer, id: 'new-player-id' };
       playerService.create.mockResolvedValue(newPlayer);
 
@@ -208,23 +174,6 @@ describe('PlayerMiddleware', () => {
 
       expect(playerService.findById).not.toHaveBeenCalled();
       expect(playerService.create).toHaveBeenCalled();
-    });
-
-    it('should handle case-insensitive UUID', async () => {
-      const upperCaseUuid = '123E4567-E89B-42D3-A456-426614174000';
-      mockRequest.cookies = { player_id: upperCaseUuid };
-      playerService.findById.mockResolvedValue({
-        ...mockPlayer,
-        id: upperCaseUuid,
-      });
-
-      await middleware.use(
-        mockRequest as PlayerRequest,
-        mockResponse as Response,
-        mockNext,
-      );
-
-      expect(playerService.findById).toHaveBeenCalledWith(upperCaseUuid);
     });
   });
 
