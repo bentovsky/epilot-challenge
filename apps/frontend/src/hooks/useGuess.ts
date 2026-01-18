@@ -1,11 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { GUESS_START_KEY } from '@/lib/constants';
 import type { GuessDirection, ActiveGuessResponse } from '@/types';
 
 export const GUESS_QUERY_KEY = ['active-guess'] as const;
-
-/** localStorage key for storing guess start time */
-const GUESS_START_KEY = 'btc-guess-start';
 
 /** Store guess start time in localStorage */
 function setStoredGuessStart(guessId: string, startTime: number): void {

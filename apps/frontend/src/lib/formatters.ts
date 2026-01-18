@@ -8,7 +8,6 @@ export function formatPrice(price: number): string {
 }
 
 export function formatCountdown(ms: number | null): string {
-  console.log('🚀 ~ ms:', ms)
   if (ms === null || ms <= 0) return '0:00';
   const seconds = Math.ceil(ms / 1000);
   const mins = Math.floor(seconds / 60);

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { RESOLUTION_DELAY_MS } from '@/lib/constants';
+import { RESOLUTION_DELAY_MS, GUESS_START_KEY } from '@/lib/constants';
 import { GUESS_QUERY_KEY, useActiveGuess } from './useGuess';
 import { PLAYER_QUERY_KEY } from './usePlayer';
 import { useBtcPrice } from './useBtcPrice';
@@ -12,9 +12,6 @@ const RESULT_DISPLAY_DURATION_MS = 3000;
 
 /** Interval for updating the time-based countdown (ms) */
 const TIME_UPDATE_INTERVAL_MS = 1000;
-
-/** localStorage key for storing guess start time */
-const GUESS_START_KEY = 'btc-guess-start';
 
 /** Get stored guess start time from localStorage */
 function getStoredGuessStart(guessId: string): number | null {

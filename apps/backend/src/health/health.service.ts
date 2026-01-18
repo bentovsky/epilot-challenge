@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma';
-import { PriceService } from '../price/price.service';
+import { PriceService } from '../price';
 
 interface HealthCheckResult {
   database: boolean;
