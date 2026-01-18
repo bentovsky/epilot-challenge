@@ -15,11 +15,20 @@ function setStoredGuessStart(guessId: string, startTime: number): void {
   }
 }
 
+/**
+ * Fetches the active guess for the current player.
+ *
+ * Multi-tab behavior: When using multiple browser tabs, optimistic cache updates
+ * may cause brief inconsistencies (up to staleTime duration). The refetchOnWindowFocus
+ * ensures data is re-synced when a user returns to a tab. Backend is always the
+ * authoritative source for guess state.
+ */
 export function useActiveGuess() {
   return useQuery({
     queryKey: GUESS_QUERY_KEY,
     queryFn: api.getActiveGuess,
-    staleTime: 2000,
+    staleTime: 1000,
+    refetchOnWindowFocus: true,
   });
 }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { RESOLUTION_DELAY_MS, GUESS_START_KEY } from '@/lib/constants';
@@ -36,6 +36,19 @@ function clearStoredGuessStart(): void {
   }
 }
 
+/**
+ * Manages the resolution lifecycle for active guesses.
+ *
+ * IMPORTANT: The client-side timer (stored in localStorage) is for UX purposes only.
+ * It provides a smooth countdown experience and determines when to START attempting
+ * resolution via the API. The backend is the authoritative source for resolution timing
+ * and validates that:
+ * 1. At least 60 seconds have elapsed since the guess was created (using server timestamps)
+ * 2. The price has actually changed since the guess was made
+ *
+ * This design prevents clock manipulation exploits while providing good UX even with
+ * client-server clock skew.
+ */
 export function useGuessResolution() {
   const queryClient = useQueryClient();
   const { data: activeGuess } = useActiveGuess();
@@ -49,7 +62,8 @@ export function useGuessResolution() {
   // Track current time for countdown calculation (updated periodically)
   const [currentTime, setCurrentTime] = useState(() => Date.now());
 
-  // Track if we've already handled cache invalidation for this resolution
+  // Track which resolution IDs we've already handled for cache invalidation
+  // Using a ref here is safe: refs can be read/written in effects without lint issues
   const handledInvalidationRef = useRef<string | null>(null);
 
   const hasActiveGuess = activeGuess?.active === true;
@@ -116,7 +130,7 @@ export function useGuessResolution() {
     return () => clearInterval(interval);
   }, [hasActiveGuess]);
 
-  // Reset tracking ref when guess changes
+  // Reset the handled invalidation ref when guess changes
   useEffect(() => {
     handledInvalidationRef.current = null;
   }, [guessId]);
@@ -125,17 +139,19 @@ export function useGuessResolution() {
   // Backend validates if price has changed before resolving
   const canAttemptResolve = hasActiveGuess && remainingMs === 0;
 
-  // Poll for resolution when timer is done and price has changed
-  // This handles the case where price hasn't changed when timer finishes
-  // but changes later - we keep polling until resolution succeeds
-  const shouldPoll = canAttemptResolve && priceHasChanged;
-
+  // Use react-query to poll for resolution
+  // Once resolved, query.data.resolved will be true and we use that to stop polling
   const query = useQuery({
     queryKey: RESOLUTION_QUERY_KEY,
     queryFn: api.resolveGuess,
     enabled: canAttemptResolve,
     staleTime: 1000,
-    refetchInterval: shouldPoll ? 2000 : false,
+    // Poll every 2 seconds when timer is done and price has changed, but only if not yet resolved
+    // Once query.data.resolved is true, polling stops automatically
+    refetchInterval: (data) => {
+      if (data?.resolved) return false;
+      return canAttemptResolve && priceHasChanged ? 2000 : false;
+    },
   });
 
   // Derive lastResult from query data
@@ -160,7 +176,7 @@ export function useGuessResolution() {
       return;
     }
 
-    // Skip if we already handled this resolution
+    // Skip if we already handled this resolution (ref read is safe in effects)
     if (handledInvalidationRef.current === data.id) {
       return;
     }
