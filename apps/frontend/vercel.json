@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "rm -rf package-lock.json node_modules && npm install --include=dev",
-  "buildCommand": "npm run build",
+  "installCommand": "corepack enable && pnpm install",
+  "buildCommand": "pnpm run build",
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
