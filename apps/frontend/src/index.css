@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-btc-orange: #F7931A;
+  --color-btc-dark: #1A1A2E;
+  --color-btc-darker: #0F0F1A;
+  --color-win: #22C55E;
+  --color-lose: #EF4444;
+}
+
+@layer base {
+  body {
+    @apply bg-btc-darker text-white min-h-screen m-0;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-6 py-3 rounded-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .card {
+    @apply bg-btc-dark rounded-xl p-6 shadow-lg;
+  }
+}
