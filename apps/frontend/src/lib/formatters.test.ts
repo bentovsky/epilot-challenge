@@ -2,35 +2,33 @@ import { describe, it, expect } from 'vitest';
 import { formatPrice, formatCountdown, formatTimestamp } from './formatters';
 
 describe('formatPrice', () => {
-  it('should format price with dollar sign and two decimal places', () => {
-    expect(formatPrice(50000.5)).toBe('$50,000.50');
+  it('should format price with dollar sign and four decimal places', () => {
+    expect(formatPrice(50000.5)).toBe('$50,000.5000');
   });
 
   it('should format large prices with commas', () => {
-    expect(formatPrice(100000.12)).toBe('$100,000.12');
+    expect(formatPrice(100000.1234)).toBe('$100,000.1234');
   });
 
-  it('should format price with no decimal to two decimal places', () => {
-    expect(formatPrice(50000)).toBe('$50,000.00');
+  it('should format price with no decimal to four decimal places', () => {
+    expect(formatPrice(50000)).toBe('$50,000.0000');
   });
 
   it('should handle very small prices', () => {
-    expect(formatPrice(0.01)).toBe('$0.01');
+    expect(formatPrice(0.0001)).toBe('$0.0001');
   });
 
   it('should handle zero', () => {
-    expect(formatPrice(0)).toBe('$0.00');
+    expect(formatPrice(0)).toBe('$0.0000');
   });
 
-  it('should round prices with more than two decimals', () => {
-    // Note: JavaScript uses banker's rounding, so 50000.125 rounds to 50000.13
-    expect(formatPrice(50000.125)).toBe('$50,000.13');
-    expect(formatPrice(50000.126)).toBe('$50,000.13');
-    expect(formatPrice(50000.124)).toBe('$50,000.12');
+  it('should round prices with more than four decimals', () => {
+    expect(formatPrice(50000.12345)).toBe('$50,000.1235');
+    expect(formatPrice(50000.12344)).toBe('$50,000.1234');
   });
 
   it('should handle negative prices', () => {
-    expect(formatPrice(-100)).toBe('-$100.00');
+    expect(formatPrice(-100)).toBe('-$100.0000');
   });
 });
 
