@@ -13,6 +13,7 @@ import {
   PRICE_EPSILON,
   MAX_SERIALIZATION_RETRIES,
   PG_SERIALIZATION_FAILURE_CODE,
+  PRISMA_RAW_QUERY_ERROR_CODE,
   PG_EXCLUSION_VIOLATION_CODE,
 } from './constants';
 
@@ -101,10 +102,8 @@ export class GuessService {
         return await this.executeResolution(playerId, currentPrice);
       } catch (error) {
         // Check for serialization failure (PostgreSQL error 40001)
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === PG_SERIALIZATION_FAILURE_CODE
-        ) {
+        // For raw queries, Prisma wraps with P2010 and includes the PG error in the message
+        if (this.isSerializationError(error)) {
           this.logger.warn(
             `Serialization failure on attempt ${attempt}/${MAX_SERIALIZATION_RETRIES} for player ${playerId}`,
           );
@@ -123,6 +122,25 @@ export class GuessService {
     }
 
     return null;
+  }
+
+  private isSerializationError(error: unknown): boolean {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
+      return false;
+    }
+
+    // Direct PostgreSQL serialization error
+    if (error.code === PG_SERIALIZATION_FAILURE_CODE) {
+      return true;
+    }
+
+    // Raw query error (P2010) that wraps a PostgreSQL serialization error
+    if (error.code === PRISMA_RAW_QUERY_ERROR_CODE) {
+      // Check if the error message contains the PostgreSQL serialization error code
+      return error.message.includes(PG_SERIALIZATION_FAILURE_CODE);
+    }
+
+    return false;
   }
 
   private delay(ms: number): Promise<void> {
