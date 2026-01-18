@@ -148,8 +148,8 @@ export function useGuessResolution() {
     staleTime: 1000,
     // Poll every 2 seconds when timer is done and price has changed, but only if not yet resolved
     // Once query.data.resolved is true, polling stops automatically
-    refetchInterval: (data) => {
-      if (data?.resolved) return false;
+    refetchInterval: (query) => {
+      if (query.state.data?.resolved) return false;
       return canAttemptResolve && priceHasChanged ? 2000 : false;
     },
   });
