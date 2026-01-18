@@ -147,6 +147,32 @@ export class GuessService {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
+  /**
+   * Executes the guess resolution within a serializable transaction.
+   *
+   * IMPLEMENTATION NOTE: Raw SQL with FOR UPDATE locking
+   * =====================================================
+   * We use raw SQL here instead of Prisma's findFirst because Prisma doesn't support
+   * SELECT ... FOR UPDATE syntax, which is required to prevent race conditions when
+   * multiple resolution requests arrive simultaneously for the same player.
+   *
+   * The FOR UPDATE clause locks the selected row until the transaction commits,
+   * ensuring that only one resolution can succeed even if multiple requests
+   * call resolveGuess concurrently.
+   *
+   * Column Alias Mapping:
+   * - PostgreSQL column names (snake_case) must be aliased to match Prisma's
+   *   generated types (camelCase) for type compatibility
+   * - Example: player_id -> "playerId", price_at_guess -> "priceAtGuess"
+   *
+   * Type Conversion Note:
+   * - The raw query returns priceAtGuess as a string (PostgreSQL Decimal representation)
+   * - We must convert it back to Prisma.Decimal for the canResolve/calculateResult methods
+   *
+   * @param playerId - The player whose guess should be resolved
+   * @param currentPrice - The current BTC price to compare against
+   * @returns The resolved guess, the unresolved guess if not yet resolvable, or null if no active guess
+   */
   private async executeResolution(
     playerId: string,
     currentPrice: number,
@@ -154,8 +180,8 @@ export class GuessService {
     // Use transaction with row-level locking to prevent race conditions
     return this.prisma.$transaction(
       async (tx) => {
-        // Lock the row with FOR UPDATE to prevent concurrent resolution
-        // Use column aliases to match Prisma's camelCase field names
+        // Raw SQL is required here because Prisma doesn't support FOR UPDATE locking.
+        // Column aliases map PostgreSQL snake_case to Prisma's camelCase field names.
         const activeGuesses = await tx.$queryRaw<Guess[]>`
           SELECT
             id,
@@ -179,7 +205,8 @@ export class GuessService {
           return null;
         }
 
-        // Convert priceAtGuess from string to Decimal for compatibility
+        // Raw query returns priceAtGuess as string (PostgreSQL Decimal serialization).
+        // Convert back to Prisma.Decimal for type compatibility with canResolve/calculateResult.
         const guessWithDecimal = {
           ...activeGuess,
           priceAtGuess: new Prisma.Decimal(

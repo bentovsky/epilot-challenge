@@ -2,8 +2,16 @@
 export const RESOLUTION_DELAY_MS = 60_000;
 
 /**
- * Tolerance for floating point comparison.
- * Matches Decimal(20,8) precision in database schema.
+ * Tolerance for floating point comparison when determining if price has changed.
+ *
+ * Value: 10^-8 = 0.00000001
+ *
+ * This matches the 8 decimal places defined in the database schema (Decimal(20,8)).
+ * Any price difference smaller than this is considered "no change" because the
+ * database cannot store more precision than 8 decimal places anyway.
+ *
+ * Example: If priceAtGuess=50000.12345678 and currentPrice=50000.12345679,
+ * the difference (0.00000001) equals PRICE_EPSILON, so it's treated as "no change".
  */
 export const PRICE_EPSILON = 0.00000001;
 
