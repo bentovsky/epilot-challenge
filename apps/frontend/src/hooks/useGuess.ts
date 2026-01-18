@@ -4,6 +4,19 @@ import type { GuessDirection, ActiveGuessResponse } from '@/types';
 
 export const GUESS_QUERY_KEY = ['active-guess'] as const;
 
+/** localStorage key for storing guess start time */
+const GUESS_START_KEY = 'btc-guess-start';
+
+/** Store guess start time in localStorage */
+function setStoredGuessStart(guessId: string, startTime: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(GUESS_START_KEY, JSON.stringify({ id: guessId, startTime }));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function useActiveGuess() {
   return useQuery({
     queryKey: GUESS_QUERY_KEY,
@@ -18,19 +31,16 @@ export function useCreateGuess() {
 
   return useMutation({
     mutationFn: (direction: GuessDirection) => api.createGuess({ direction }),
-    onMutate: () => {
-      // Capture client time when mutation starts (before network latency)
-      return { clientGuessedAt: new Date().toISOString() };
-    },
-    onSuccess: (data, _variables, context) => {
-      // Use client's time for the countdown to avoid clock skew issues
-      // The server's guessedAt may differ due to network latency or clock drift
+    onSuccess: (data) => {
+      // Store client-side timestamp for countdown (avoids server clock skew)
+      setStoredGuessStart(data.id, Date.now());
+
       queryClient.setQueryData<ActiveGuessResponse>(GUESS_QUERY_KEY, {
         active: true,
         id: data.id,
         direction: data.direction,
         priceAtGuess: data.priceAtGuess,
-        guessedAt: context?.clientGuessedAt ?? data.guessedAt,
+        guessedAt: data.guessedAt,
       });
     },
   });
