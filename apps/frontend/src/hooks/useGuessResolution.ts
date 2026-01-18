@@ -121,18 +121,21 @@ export function useGuessResolution() {
     handledInvalidationRef.current = null;
   }, [guessId]);
 
-  // Only enable the resolve query when:
-  // 1. There's an active guess
-  // 2. Countdown has finished (remainingMs === 0)
-  // 3. Price has changed (resolution will succeed)
-  const shouldResolve = hasActiveGuess && remainingMs === 0 && priceHasChanged;
+  // Enable the resolve query when timer has finished
+  // Backend validates if price has changed before resolving
+  const canAttemptResolve = hasActiveGuess && remainingMs === 0;
+
+  // Poll for resolution when timer is done and price has changed
+  // This handles the case where price hasn't changed when timer finishes
+  // but changes later - we keep polling until resolution succeeds
+  const shouldPoll = canAttemptResolve && priceHasChanged;
 
   const query = useQuery({
     queryKey: RESOLUTION_QUERY_KEY,
     queryFn: api.resolveGuess,
-    enabled: shouldResolve,
+    enabled: canAttemptResolve,
     staleTime: 1000,
-    // No refetchInterval - we only need one call when conditions are met
+    refetchInterval: shouldPoll ? 2000 : false,
   });
 
   // Derive lastResult from query data

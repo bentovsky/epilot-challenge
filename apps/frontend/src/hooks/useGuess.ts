@@ -19,7 +19,6 @@ export function useActiveGuess() {
   return useQuery({
     queryKey: GUESS_QUERY_KEY,
     queryFn: api.getActiveGuess,
-    refetchInterval: 5000,
     staleTime: 2000,
   });
 }
