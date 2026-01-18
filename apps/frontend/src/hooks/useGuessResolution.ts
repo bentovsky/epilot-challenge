@@ -4,59 +4,107 @@ import { api } from '@/lib/api';
 import { RESOLUTION_DELAY_MS } from '@/lib/constants';
 import { GUESS_QUERY_KEY, useActiveGuess } from './useGuess';
 import { PLAYER_QUERY_KEY } from './usePlayer';
+import { useBtcPrice } from './useBtcPrice';
 import type { GuessResult } from '@/types';
 
 const RESOLUTION_QUERY_KEY = ['guess-resolution'] as const;
-const NORMAL_POLL_INTERVAL = 5000;
-const FAST_POLL_INTERVAL = 2000;
 const RESULT_DISPLAY_DURATION_MS = 3000;
 
-/** Time threshold to switch to fast polling (ms before resolution) */
-const FAST_POLL_THRESHOLD_MS = 15000;
-
-/** Interval for updating the time-based poll interval (ms) */
+/** Interval for updating the time-based countdown (ms) */
 const TIME_UPDATE_INTERVAL_MS = 1000;
+
+/** localStorage key for storing guess start time */
+const GUESS_START_KEY = 'btc-guess-start';
+
+/** Get stored guess start time from localStorage */
+function getStoredGuessStart(guessId: string): number | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = localStorage.getItem(GUESS_START_KEY);
+    if (!stored) return null;
+    const { id, startTime } = JSON.parse(stored) as { id: string; startTime: number };
+    return id === guessId ? startTime : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Clear stored guess start time from localStorage */
+function clearStoredGuessStart(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(GUESS_START_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function useGuessResolution() {
   const queryClient = useQueryClient();
   const { data: activeGuess } = useActiveGuess();
+  const { data: priceData } = useBtcPrice();
 
   // Track cleared resolution by ID to handle manual clearing and auto-clear after timeout
   const [clearedResolutionId, setClearedResolutionId] = useState<string | null>(
     null,
   );
 
-  // Track current time for poll interval calculation (updated periodically)
+  // Track current time for countdown calculation (updated periodically)
   const [currentTime, setCurrentTime] = useState(() => Date.now());
 
   // Track if we've already handled cache invalidation for this resolution
   const handledInvalidationRef = useRef<string | null>(null);
 
   const hasActiveGuess = activeGuess?.active === true;
-
-  // Memoize guessedAt
-  const guessedAt = useMemo(() => {
-    if (!activeGuess?.active) return null;
-    return new Date(activeGuess.guessedAt);
-  }, [activeGuess]);
-
   const guessId = hasActiveGuess ? activeGuess.id : null;
 
-  // Calculate remaining time based on current time state
-  const remainingMs = useMemo(() => {
-    if (!guessedAt) return null;
-    const elapsed = currentTime - guessedAt.getTime();
-    return Math.max(0, RESOLUTION_DELAY_MS - elapsed);
-  }, [guessedAt, currentTime]);
+  // Get current price and price at guess for comparison
+  const currentPrice = priceData?.price;
+  const priceAtGuess = hasActiveGuess ? activeGuess.priceAtGuess : undefined;
 
-  // Calculate poll interval based on remaining time
-  const pollInterval = useMemo(() => {
-    if (!hasActiveGuess) return NORMAL_POLL_INTERVAL;
-    if (remainingMs !== null && remainingMs < FAST_POLL_THRESHOLD_MS && remainingMs > 0) {
-      return FAST_POLL_INTERVAL;
+  // Check if price has changed (required for resolution)
+  const priceHasChanged =
+    currentPrice !== undefined &&
+    priceAtGuess !== undefined &&
+    currentPrice !== priceAtGuess;
+
+  // Get client-side guess start time from localStorage (set by useCreateGuess mutation)
+  // Falls back to server timestamp for backwards compatibility on page refresh
+  const guessStartTime = useMemo(() => {
+    if (!activeGuess?.active) return null;
+
+    // Try localStorage first (set when guess was created on this client)
+    const stored = getStoredGuessStart(activeGuess.id);
+    if (stored) return stored;
+
+    // Fallback to server timestamp (for page refresh when localStorage was cleared)
+    return new Date(activeGuess.guessedAt).getTime();
+  }, [activeGuess]);
+
+  // Clear localStorage when guess is no longer active
+  useEffect(() => {
+    if (!hasActiveGuess) {
+      clearStoredGuessStart();
     }
-    return NORMAL_POLL_INTERVAL;
-  }, [hasActiveGuess, remainingMs]);
+  }, [hasActiveGuess]);
+
+  // Update currentTime immediately when a new guess starts (avoids stale time on first render)
+  // Uses setTimeout to make the state update async, satisfying the lint rule
+  useEffect(() => {
+    if (guessStartTime !== null) {
+      const timeoutId = setTimeout(() => {
+        setCurrentTime(Date.now());
+      }, 0);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [guessStartTime]);
+
+  // Calculate remaining time based on client-side start time
+  const remainingMs = useMemo(() => {
+    if (!guessStartTime) return null;
+    const elapsed = currentTime - guessStartTime;
+    return Math.max(0, RESOLUTION_DELAY_MS - elapsed);
+  }, [guessStartTime, currentTime]);
 
   // Update current time periodically when there's an active guess
   useEffect(() => {
@@ -71,17 +119,23 @@ export function useGuessResolution() {
     return () => clearInterval(interval);
   }, [hasActiveGuess]);
 
-  // Reset invalidation tracking when guess changes
+  // Reset tracking ref when guess changes
   useEffect(() => {
     handledInvalidationRef.current = null;
   }, [guessId]);
 
+  // Only enable the resolve query when:
+  // 1. There's an active guess
+  // 2. Countdown has finished (remainingMs === 0)
+  // 3. Price has changed (resolution will succeed)
+  const shouldResolve = hasActiveGuess && remainingMs === 0 && priceHasChanged;
+
   const query = useQuery({
     queryKey: RESOLUTION_QUERY_KEY,
     queryFn: api.resolveGuess,
-    enabled: hasActiveGuess,
-    refetchInterval: hasActiveGuess ? pollInterval : false,
+    enabled: shouldResolve,
     staleTime: 1000,
+    // No refetchInterval - we only need one call when conditions are met
   });
 
   // Derive lastResult from query data
@@ -134,12 +188,9 @@ export function useGuessResolution() {
     }
   }, [query.data]);
 
-  // Wrap remainingMs getter for API compatibility
-  const getRemainingMs = useCallback(() => remainingMs, [remainingMs]);
-
   return {
     ...query,
-    remainingMs: getRemainingMs(),
+    remainingMs,
     lastResult,
     clearResult,
   };

@@ -10,6 +10,7 @@ vi.mock('@/lib/api', () => ({
   api: {
     getActiveGuess: vi.fn(),
     resolveGuess: vi.fn(),
+    getPrice: vi.fn(),
   },
   ApiError: class extends Error {
     status: number;
@@ -23,6 +24,7 @@ vi.mock('@/lib/api', () => ({
 const mockApi = api as unknown as {
   getActiveGuess: ReturnType<typeof vi.fn>;
   resolveGuess: ReturnType<typeof vi.fn>;
+  getPrice: ReturnType<typeof vi.fn>;
 };
 
 describe('useGuessResolution', () => {
@@ -30,6 +32,9 @@ describe('useGuessResolution', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mockApi.getActiveGuess.mockReset();
     mockApi.resolveGuess.mockReset();
+    mockApi.getPrice.mockReset();
+    // Default price mock - tests can override as needed
+    mockApi.getPrice.mockResolvedValue({ price: 50000, updatedAt: new Date().toISOString(), isReady: true });
   });
 
   afterEach(() => {
@@ -121,6 +126,8 @@ describe('useGuessResolution', () => {
         priceAtGuess: 50000,
         guessedAt: new Date(now - 120000).toISOString(),
       });
+      // Price must be different from priceAtGuess to trigger resolution
+      mockApi.getPrice.mockResolvedValue({ price: 50100, updatedAt: new Date().toISOString(), isReady: true });
       mockApi.resolveGuess.mockResolvedValue({
         resolved: true,
         id: 'test-guess',
@@ -150,6 +157,8 @@ describe('useGuessResolution', () => {
         priceAtGuess: 50000,
         guessedAt: new Date(now - 120000).toISOString(),
       });
+      // Price must be different from priceAtGuess to trigger resolution
+      mockApi.getPrice.mockResolvedValue({ price: 49900, updatedAt: new Date().toISOString(), isReady: true });
       mockApi.resolveGuess.mockResolvedValue({
         resolved: true,
         id: 'test-guess',
@@ -181,6 +190,8 @@ describe('useGuessResolution', () => {
         priceAtGuess: 50000,
         guessedAt: new Date(now - 120000).toISOString(),
       });
+      // Price must be different from priceAtGuess to trigger resolution
+      mockApi.getPrice.mockResolvedValue({ price: 50100, updatedAt: new Date().toISOString(), isReady: true });
       mockApi.resolveGuess.mockResolvedValue({
         resolved: true,
         id: 'test-guess',
