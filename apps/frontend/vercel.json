@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "rm -f package-lock.json && npm install --include=dev && npm install lightningcss-linux-x64-gnu",
+  "installCommand": "rm -f package-lock.json && npm install --include=dev",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
