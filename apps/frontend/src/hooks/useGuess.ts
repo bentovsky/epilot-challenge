@@ -18,14 +18,19 @@ export function useCreateGuess() {
 
   return useMutation({
     mutationFn: (direction: GuessDirection) => api.createGuess({ direction }),
-    onSuccess: (data) => {
-      // Update the active guess cache immediately
+    onMutate: () => {
+      // Capture client time when mutation starts (before network latency)
+      return { clientGuessedAt: new Date().toISOString() };
+    },
+    onSuccess: (data, _variables, context) => {
+      // Use client's time for the countdown to avoid clock skew issues
+      // The server's guessedAt may differ due to network latency or clock drift
       queryClient.setQueryData<ActiveGuessResponse>(GUESS_QUERY_KEY, {
         active: true,
         id: data.id,
         direction: data.direction,
         priceAtGuess: data.priceAtGuess,
-        guessedAt: data.guessedAt,
+        guessedAt: context?.clientGuessedAt ?? data.guessedAt,
       });
     },
   });
