@@ -49,8 +49,12 @@ describe('PlayerController', () => {
     it('should throw NotFoundException when player not found', async () => {
       playerService.findById.mockResolvedValue(null);
 
-      await expect(controller.getPlayer(mockPlayerId)).rejects.toThrow(NotFoundException);
-      await expect(controller.getPlayer(mockPlayerId)).rejects.toThrow('Player not found');
+      await expect(controller.getPlayer(mockPlayerId)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(controller.getPlayer(mockPlayerId)).rejects.toThrow(
+        'Player not found',
+      );
     });
 
     it('should return player with zero score', async () => {
@@ -74,7 +78,9 @@ describe('PlayerController', () => {
     it('should propagate service errors', async () => {
       playerService.findById.mockRejectedValue(new Error('DB error'));
 
-      await expect(controller.getPlayer(mockPlayerId)).rejects.toThrow('DB error');
+      await expect(controller.getPlayer(mockPlayerId)).rejects.toThrow(
+        'DB error',
+      );
     });
 
     it('should return createdAt date', async () => {

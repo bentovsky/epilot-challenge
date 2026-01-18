@@ -93,7 +93,7 @@ describe('guess.mapper', () => {
     it('should include all base fields from toGuessResponse', () => {
       const resolvedGuess = createMockGuess({
         resolvedAt: new Date('2024-01-15T12:01:30Z'),
-        resolvedPrice: new Prisma.Decimal(50100.00),
+        resolvedPrice: new Prisma.Decimal(50100.0),
         result: 'win',
       });
 
@@ -123,7 +123,7 @@ describe('guess.mapper', () => {
       const resolvedAt = new Date('2024-01-15T12:01:30Z');
       const resolvedGuess = createMockGuess({
         resolvedAt,
-        resolvedPrice: new Prisma.Decimal(50100.00),
+        resolvedPrice: new Prisma.Decimal(50100.0),
         result: 'win',
       });
 
@@ -136,7 +136,7 @@ describe('guess.mapper', () => {
     it('should include result field', () => {
       const resolvedGuess = createMockGuess({
         resolvedAt: new Date('2024-01-15T12:01:30Z'),
-        resolvedPrice: new Prisma.Decimal(50100.00),
+        resolvedPrice: new Prisma.Decimal(50100.0),
         result: 'win',
       });
 
@@ -148,7 +148,7 @@ describe('guess.mapper', () => {
     it('should handle lose result', () => {
       const resolvedGuess = createMockGuess({
         resolvedAt: new Date('2024-01-15T12:01:30Z'),
-        resolvedPrice: new Prisma.Decimal(49900.00),
+        resolvedPrice: new Prisma.Decimal(49900.0),
         result: 'lose',
       });
 

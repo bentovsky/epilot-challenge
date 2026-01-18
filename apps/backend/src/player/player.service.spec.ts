@@ -100,9 +100,13 @@ describe('PlayerService', () => {
     });
 
     it('should propagate database errors', async () => {
-      prismaService.player.findUnique.mockRejectedValue(new Error('Connection failed'));
+      prismaService.player.findUnique.mockRejectedValue(
+        new Error('Connection failed'),
+      );
 
-      await expect(service.findById(mockPlayerId)).rejects.toThrow('Connection failed');
+      await expect(service.findById(mockPlayerId)).rejects.toThrow(
+        'Connection failed',
+      );
     });
   });
 });

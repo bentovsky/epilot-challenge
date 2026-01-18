@@ -23,9 +23,6 @@ import { PlayerMiddleware } from './common';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer
-      .apply(PlayerMiddleware)
-      .exclude('health')
-      .forRoutes('*path');
+    consumer.apply(PlayerMiddleware).exclude('health').forRoutes('*path');
   }
 }

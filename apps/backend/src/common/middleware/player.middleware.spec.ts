@@ -213,7 +213,10 @@ describe('PlayerMiddleware', () => {
     it('should handle case-insensitive UUID', async () => {
       const upperCaseUuid = '123E4567-E89B-42D3-A456-426614174000';
       mockRequest.cookies = { player_id: upperCaseUuid };
-      playerService.findById.mockResolvedValue({ ...mockPlayer, id: upperCaseUuid });
+      playerService.findById.mockResolvedValue({
+        ...mockPlayer,
+        id: upperCaseUuid,
+      });
 
       await middleware.use(
         mockRequest as PlayerRequest,

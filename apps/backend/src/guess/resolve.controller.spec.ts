@@ -73,7 +73,7 @@ describe('ResolveController', () => {
     it('should return resolved: true with result when guess is resolved', async () => {
       const guessedAt = new Date('2024-01-15T12:00:00Z');
       const resolvedAt = new Date('2024-01-15T12:01:30Z');
-      const resolvedPrice = 50100.00;
+      const resolvedPrice = 50100.0;
 
       const mockGuess = createMockGuess({
         guessedAt,
@@ -100,7 +100,7 @@ describe('ResolveController', () => {
     it('should return lose result when price went opposite direction', async () => {
       const guessedAt = new Date('2024-01-15T12:00:00Z');
       const resolvedAt = new Date('2024-01-15T12:01:30Z');
-      const resolvedPrice = 49900.00;
+      const resolvedPrice = 49900.0;
 
       const mockGuess = createMockGuess({
         direction: 'up',
@@ -154,7 +154,9 @@ describe('ResolveController', () => {
     it('should propagate service errors', async () => {
       guessService.resolveGuess.mockRejectedValue(new Error('Service error'));
 
-      await expect(controller.resolveGuess(mockPlayerId)).rejects.toThrow('Service error');
+      await expect(controller.resolveGuess(mockPlayerId)).rejects.toThrow(
+        'Service error',
+      );
     });
   });
 });

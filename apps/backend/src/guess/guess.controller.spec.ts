@@ -48,7 +48,9 @@ describe('GuessController', () => {
       const mockGuess = createMockGuess();
       guessService.createGuess.mockResolvedValue(mockGuess);
 
-      const result = await controller.createGuess(mockPlayerId, { direction: 'up' });
+      const result = await controller.createGuess(mockPlayerId, {
+        direction: 'up',
+      });
 
       expect(guessService.createGuess).toHaveBeenCalledWith(mockPlayerId, 'up');
       expect(result).toEqual({
@@ -63,9 +65,14 @@ describe('GuessController', () => {
       const mockGuess = createMockGuess({ direction: 'down' });
       guessService.createGuess.mockResolvedValue(mockGuess);
 
-      const result = await controller.createGuess(mockPlayerId, { direction: 'down' });
+      const result = await controller.createGuess(mockPlayerId, {
+        direction: 'down',
+      });
 
-      expect(guessService.createGuess).toHaveBeenCalledWith(mockPlayerId, 'down');
+      expect(guessService.createGuess).toHaveBeenCalledWith(
+        mockPlayerId,
+        'down',
+      );
       expect(result.direction).toBe('down');
     });
 
@@ -106,7 +113,9 @@ describe('GuessController', () => {
     it('should propagate service errors', async () => {
       guessService.getActiveGuess.mockRejectedValue(new Error('DB error'));
 
-      await expect(controller.getActiveGuess(mockPlayerId)).rejects.toThrow('DB error');
+      await expect(controller.getActiveGuess(mockPlayerId)).rejects.toThrow(
+        'DB error',
+      );
     });
   });
 });

@@ -7,7 +7,9 @@ import { HttpExceptionFilter } from './common';
 async function bootstrap(): Promise<void> {
   console.log('Starting application...');
   console.log(`NODE_ENV: ${process.env.NODE_ENV}`);
-  console.log(`DATABASE_URL: ${process.env.DATABASE_URL ? '[SET]' : '[NOT SET]'}`);
+  console.log(
+    `DATABASE_URL: ${process.env.DATABASE_URL ? '[SET]' : '[NOT SET]'}`,
+  );
   console.log(`FRONTEND_URL: ${process.env.FRONTEND_URL ?? '[NOT SET]'}`);
 
   const app = await NestFactory.create(AppModule);
@@ -50,7 +52,10 @@ async function bootstrap(): Promise<void> {
   console.log(`Allowed CORS origin: "${allowedOrigin}"`);
 
   app.enableCors({
-    origin: (requestOrigin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+    origin: (
+      requestOrigin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
       // Allow requests with no origin (like health checks, curl, etc.)
       if (!requestOrigin) {
         callback(null, true);
@@ -64,7 +69,9 @@ async function bootstrap(): Promise<void> {
       }
 
       // Log unexpected origins for debugging
-      console.log(`CORS: Unexpected origin "${requestOrigin}", expected "${allowedOrigin}"`);
+      console.log(
+        `CORS: Unexpected origin "${requestOrigin}", expected "${allowedOrigin}"`,
+      );
       callback(null, false);
     },
     credentials: true,

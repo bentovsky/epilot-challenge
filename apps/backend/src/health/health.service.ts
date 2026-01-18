@@ -15,10 +15,8 @@ export class HealthService {
   ) {}
 
   async check(): Promise<HealthCheckResult> {
-    const [database, priceService] = await Promise.all([
-      this.checkDatabase(),
-      this.checkPriceService(),
-    ]);
+    const database = await this.checkDatabase();
+    const priceService = this.checkPriceService();
 
     return { database, priceService };
   }
@@ -32,7 +30,7 @@ export class HealthService {
     }
   }
 
-  private async checkPriceService(): Promise<boolean> {
+  private checkPriceService(): boolean {
     return this.priceService.isReady();
   }
 }
