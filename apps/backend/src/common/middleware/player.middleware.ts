@@ -8,10 +8,14 @@ const COOKIE_NAME = 'player_id';
 /** Cookie expiration: 1 year in milliseconds */
 const COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
+  secure: isProduction,
+  // 'none' is required for cross-site cookies (different domains in production)
+  // 'lax' works for same-site development
+  sameSite: isProduction ? 'none' : 'lax',
   maxAge: COOKIE_MAX_AGE_MS,
 };
 
