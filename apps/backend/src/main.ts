@@ -45,13 +45,28 @@ async function bootstrap(): Promise<void> {
     );
   }
 
-  const corsOrigin = frontendUrl ?? 'http://localhost:3001';
-  console.log(`CORS origin: "${corsOrigin}"`);
-  console.log(`CORS origin length: ${corsOrigin.length}`);
-  console.log(`CORS origin char codes: ${[...corsOrigin].map(c => c.charCodeAt(0)).join(',')}`);
+  // Use a callback to validate origin and debug issues
+  const allowedOrigin = frontendUrl ?? 'http://localhost:3001';
+  console.log(`Allowed CORS origin: "${allowedOrigin}"`);
 
   app.enableCors({
-    origin: corsOrigin,
+    origin: (requestOrigin, callback) => {
+      // Allow requests with no origin (like health checks, curl, etc.)
+      if (!requestOrigin) {
+        callback(null, true);
+        return;
+      }
+
+      // Check if origin matches
+      if (requestOrigin === allowedOrigin) {
+        callback(null, true);
+        return;
+      }
+
+      // Log unexpected origins for debugging
+      console.log(`CORS: Unexpected origin "${requestOrigin}", expected "${allowedOrigin}"`);
+      callback(null, false);
+    },
     credentials: true,
   });
 
